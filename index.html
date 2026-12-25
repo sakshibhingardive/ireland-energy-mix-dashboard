@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ireland’s final energy mix</title>
+<style>
+body{font:16px system-ui;color:#17283a;background:#edf2f5;margin:0}main{max-width:730px;margin:20px auto;padding:24px 32px;background:white;border-radius:16px}h1{margin:0}select{font:inherit;padding:5px;margin-left:8px}svg{display:block;width:100%;height:auto}svg text{font:14px system-ui;fill:#25384a}.legend{display:flex;flex-wrap:wrap;gap:12px}.swatch{display:inline-block;width:12px;height:12px;margin-right:5px}small{display:block;margin-top:18px;color:#425568}
+.controls{display:flex;flex-wrap:wrap;gap:14px}.views{display:grid;grid-template-columns:1fr;gap:24px;margin-top:12px}h2{font-size:19px;margin-bottom:0}.panel p{font-size:14px;margin:6px 0;color:#425568}#summary{padding:10px 14px;background:#edf2f5;border-radius:8px}@media(max-width:740px){.views{grid-template-columns:1fr}main{margin:0;padding:16px}}
+
+@media print{@page{size:A4 portrait;margin:12mm}body{background:white}main{margin:0;padding:0;max-width:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.views{gap:12px}.panel{break-inside:avoid}}
+</style><main><h1>Ireland’s final energy mix</h1><p>Share of final energy consumption by product, 2000–2025</p>
+<div class="controls"><label>Sector <select id="sector"><option>Households</option><option selected>Transport</option><option>Industry</option></select></label>
+<label>From <select id="start"></select></label><label>To <select id="end"></select></label></div>
+<div class="views">
+<section class="panel"><h2>Share of energy used</h2><p>Markers show the selected comparison years.</p><svg id="chart" viewBox="0 0 960 400" role="img"></svg><div class="legend" id="legend"></div></section>
+<section class="panel"><h2>Change in energy used</h2><p id="period"></p><svg id="change" viewBox="0 0 760 215" role="img"></svg></section>
+</div><p id="summary" aria-live="polite"></p>
+<small>Source: SEAI Final Energy Consumption workbook. Shares use the sum of the displayed product values. Source values are rounded to whole ktoe.</small></main>
+<script>
+const data = {"Industry": [["Coal", 113, 129, 122, 175, 194, 193, 167, 168, 149, 101, 112, 98, 86, 74, 97, 93, 93, 90, 91, 69, 67, 80, 61, 45, 38, 28], ["Peat", 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0], ["Oil", 1207, 1161, 1077, 1043, 1028, 1054, 921, 891, 856, 615, 588, 410, 381, 433, 375, 347, 356, 378, 395, 395, 371, 384, 396, 381, 340, 320], ["Natural Gas", 471, 468, 451, 464, 473, 480, 531, 547, 569, 538, 544, 629, 676, 692, 756, 809, 866, 916, 978, 997, 1036, 1001, 920, 862, 972, 947], ["Renewables", 100, 113, 113, 108, 129, 163, 164, 153, 139, 140, 152, 142, 135, 141, 172, 179, 176, 193, 200, 192, 192, 181, 185, 188, 188, 203], ["Electricity", 664, 658, 677, 691, 648, 667, 679, 652, 635, 571, 567, 522, 537, 556, 562, 569, 589, 587, 556, 564, 562, 578, 567, 585, 589, 600], ["Non-renewable waste", 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 9, 14, 27, 39, 42, 44, 42, 57, 55, 57, 54, 54, 58, 75, 72, 77], ["Heat", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ["Total", 2555, 2529, 2439, 2481, 2472, 2557, 2461, 2412, 2349, 1979, 1973, 1816, 1844, 1934, 2004, 2042, 2123, 2222, 2275, 2273, 2281, 2277, 2187, 2136, 2199, 2174]], "Transport": [["Coal", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ["Peat", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ["Oil", 4101, 4384, 4498, 4546, 4740, 5076, 5428, 5689, 5384, 4782, 4501, 4321, 4084, 4239, 4399, 4651, 4825, 4920, 5051, 5062, 3715, 3981, 4770, 4909, 4846, 4855], ["Natural Gas", 0, 0, 0, 0, 0, 2, 2, 1, 1, 1, 2, 4, 4, 3, 3, 4, 21, 20, 23, 17, 16, 17, 18, 17, 18, 18], ["Renewables", 0, 0, 0, 0, 0, 1, 3, 22, 56, 77, 93, 97, 85, 102, 116, 128, 118, 161, 155, 189, 176, 181, 229, 282, 331, 381], ["Electricity", 2, 2, 2, 2, 4, 5, 5, 4, 5, 4, 4, 4, 4, 4, 3, 4, 4, 5, 6, 7, 8, 13, 19, 28, 37, 49], ["Non-renewable waste", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ["Heat", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ["Total", 4103, 4387, 4499, 4548, 4744, 5084, 5438, 5716, 5445, 4865, 4599, 4426, 4176, 4348, 4521, 4786, 4969, 5106, 5234, 5276, 3915, 4192, 5036, 5236, 5233, 5304]], "Households": [["Coal", 286, 264, 252, 239, 231, 246, 219, 208, 230, 266, 253, 217, 241, 268, 236, 247, 257, 196, 217, 186, 195, 186, 124, 99, 105, 90], ["Peat", 299, 288, 290, 270, 266, 273, 284, 271, 280, 272, 254, 241, 215, 218, 200, 201, 197, 188, 197, 183, 189, 180, 161, 140, 128, 128], ["Oil", 1063, 1188, 1216, 1295, 1325, 1429, 1398, 1406, 1565, 1519, 1603, 1380, 1203, 1095, 989, 1086, 1162, 1087, 1171, 1151, 1343, 1203, 1002, 1002, 1088, 1036], ["Natural Gas", 439, 482, 476, 539, 601, 607, 632, 593, 669, 625, 710, 569, 601, 606, 536, 555, 563, 556, 604, 591, 590, 595, 540, 465, 480, 455], ["Renewables", 17, 17, 17, 17, 17, 20, 22, 31, 32, 41, 44, 42, 49, 51, 51, 62, 66, 61, 65, 65, 70, 77, 87, 102, 121, 142], ["Electricity", 548, 579, 566, 599, 632, 646, 695, 693, 733, 698, 735, 712, 698, 683, 662, 678, 677, 684, 702, 697, 747, 752, 706, 697, 719, 727], ["Non-renewable waste", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ["Heat", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ["Total", 2653, 2816, 2817, 2958, 3073, 3221, 3250, 3203, 3508, 3422, 3599, 3161, 3006, 2922, 2675, 2829, 2923, 2772, 2956, 2874, 3134, 2993, 2620, 2504, 2640, 2577]]};
+const colors = {Oil:'#855f40', Electricity:'#346a9e', 'Natural Gas':'#745396', Renewables:'#187956', Coal:'#364452', Peat:'#bd8b28', 'Non-renewable waste':'#a14b68',Heat:'#448b94'};
+const order = Object.keys(colors);
+const sector = document.querySelector('#sector');
+const chart = document.querySelector('#chart');
+const legend = document.querySelector('#legend');
+const start = document.querySelector('#start');
+const end = document.querySelector('#end');
+function setYears(control, first, last, selected) {
+  control.replaceChildren(...Array.from({length:last-first+1}, (_,i) => new Option(first+i, first+i)));
+  control.value = selected;
+}
+setYears(start, 2000, 2024, 2000);
+setYears(end, 2001, 2025, 2025);
+start.addEventListener('change', () => {
+  setYears(end, Number(start.value)+1, 2025, end.value);
+  render();
+});
+end.addEventListener('change', () => {
+  setYears(start, 2000, Number(end.value)-1, start.value);
+  render();
+});
+const x = i => 60 + i * 34;
+const y = p => 340 - p * 310;
+function render() {
+  const values = Object.fromEntries(data[sector.value].map(([label,...row]) => [label,row]));
+  const products = order.filter(label => values[label]?.some(value => value > 0));
+  const totals = values.Total.map((_,i) => products.reduce((sum,label) => sum + values[label][i],0));
+  let base = totals.map(() => 0);
+  let markup = '';
+  for (const label of products) {
+    const top = base.map((share,i) => share + values[label][i] / totals[i]);
+    const points = [...top.map((share,i) => [x(i),y(share)]), ...base.map((share,i) => [x(i),y(share)]).reverse()];
+    markup += '<polygon fill="' + colors[label] + '" points="' + points.map(p => p.join(',')).join(' ') + '"><title>' + label + '</title></polygon>';
+    base = top;
+  }
+  for (let p = 0; p <= 1; p += .25) {
+    markup += '<text x="52" y="' + (y(p)+5) + '" text-anchor="end">' + p*100 + '%</text>';
+    markup += '<path d="M60 ' + y(p) + 'H910" stroke="#fff" opacity=".32"/>';
+  }
+  for (let i = 0; i <= 25; i += 5) markup += '<text x="' + x(i) + '" y="368" text-anchor="middle">' + (2000+i) + '</text>';
+    const first = Number(start.value)-2000;
+  const last = Number(end.value)-2000;
+  for (const index of [first,last]) {
+    const position = x(index);
+    markup += '<path d="M'+position+' 24V340" stroke="#fff" stroke-width="5"/><path d="M'+position+' 24V340" stroke="#17283a" stroke-width="2" stroke-dasharray="6 4"/>';
+  }
+  chart.innerHTML = markup;
+  renderChange(products, values, totals, first, last);
+  chart.setAttribute('aria-label', sector.value + ' final energy product shares over time');
+  legend.innerHTML = products.map(label => '<span><i class="swatch" style="background:' + colors[label] + '"></i>' + label + '</span>').join('');
+}
+function renderChange(products, values, totals, first, last) {
+  const change = document.querySelector('#change');
+  const rows = products.map(label => {
+    const before = values[label][first];
+    const after = values[label][last];
+    return {label, before, after, delta:after-before, share:100*(after/totals[last]-before/totals[first])};
+  }).sort((a,b) => b.delta-a.delta);
+  
+  // Keep the baseline on the left for all-positive comparisons.
+  const limit = Math.max(1, ...rows.map(row => Math.abs(row.delta)));
+  const step = 10 ** Math.floor(Math.log10(limit / 4));
+  const bound = Math.ceil(limit / (2 * step)) * (2 * step);
+  const minimum = rows.some(row => row.delta < 0) ? -bound : 0;
+  const maximum = rows.some(row => row.delta > 0) ? bound : 0;
+  const scale = 508 / (maximum - minimum || 1);
+  const zero = 185 - minimum * scale;
+  const rowHeight = 24;
+  const axisY = 15 + rows.length * rowHeight;
+  change.setAttribute('viewBox', '0 0 760 ' + (axisY + 28));
+  const signed = value => new Intl.NumberFormat('en-IE',{signDisplay:'exceptZero'}).format(value);
+  document.querySelector('#period').textContent = (2000+first)+' to '+(2000+last)+' · ktoe';
+  
+  let markup = '';
+  for (const tick of [minimum, minimum / 2, 0, maximum / 2, maximum].filter((value,i,all) => all.indexOf(value) === i)) {
+    const position = zero + tick * scale;
+    markup += '<path d="M'+position+' 6V'+axisY+'" stroke="'+(tick===0?'#617585':'#cdd7e0')+'"/>';
+    markup += '<text x="'+position+'" y="'+(axisY+18)+'" text-anchor="middle">'+tick.toLocaleString('en-IE')+'</text>';
+  }
+  for (const [index,row] of rows.entries()) {
+    const y = 18+index*rowHeight;
+    const edge = zero+row.delta*scale;
+    const left = Math.min(edge,zero);
+    markup += '<text x="4" y="'+(y+5)+'">'+row.label+'</text>';
+    markup += '<rect x="'+left+'" y="'+(y-8)+'" width="'+Math.abs(edge-zero)+'" height="16" fill="'+colors[row.label]+'"><title>'+row.before+' to '+row.after+' ktoe</title></rect>';
+    const side = row.delta < 0 ? -1 : 1;
+    markup += '<text x="'+(edge+side*6)+'" y="'+(y+5)+'" text-anchor="'+(side<0?'end':'start')+'">'+signed(row.delta)+'</text>';
+  }
+  change.innerHTML = markup;
+  change.setAttribute('aria-label', rows.map(row => row.label+' '+signed(row.delta)+' ktoe').join(', '));
+  const example = rows.filter(row => row.delta*row.share<0).sort((a,b) => Math.abs(b.delta)-Math.abs(a.delta))[0];
+  const summary = document.querySelector('#summary');
+  summary.textContent = example
+    ? example.label+' use '+(example.delta>0?'rose':'fell')+' by '+Math.abs(example.delta).toLocaleString('en-IE')+' ktoe while its share '+(example.share>0?'rose':'fell')+' by '+Math.abs(example.share).toFixed(1)+' percentage points.'
+    : 'Total energy use changed from '+totals[first].toLocaleString('en-IE')+' to '+totals[last].toLocaleString('en-IE')+' ktoe.';
+}
+sector.addEventListener('change',render);
+render();
+</script></html>
+
